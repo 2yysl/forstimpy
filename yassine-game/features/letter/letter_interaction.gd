@@ -2,8 +2,8 @@ extends Control
 signal reading_changed(reading: bool)
 signal hover_sound_started
 const ReaderScene = preload("res://features/letter/NoteReader.tscn")
-@export var closed_texture: Texture2D = preload("res://features/letter/assets/envelope_closed.svg")
-@export var open_texture: Texture2D = preload("res://features/letter/assets/envelope_open.svg")
+@export var closed_texture: Texture2D = preload("res://features/letter/assets/closedletter.png")
+@export var open_texture: Texture2D = preload("res://features/letter/assets/openedletter.png")
 @export var paper_sound: AudioStream = preload("res://assets/sfx/paper crumple.wav")
 @export_range(-40, 6, 0.5) var paper_volume_db := -6.0
 @export_file("*.txt") var note_path := "res://features/letter/content/birthday_note.txt"
