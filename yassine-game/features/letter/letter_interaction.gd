@@ -54,8 +54,11 @@ func _hover_entered() -> void:
 func _pointer_over_letter() -> bool:
 	if not enabled or not is_visible_in_tree():
 		return false
-	var pointer := get_global_mouse_position()
-	return $EnvelopeHover.get_global_rect().has_point(pointer) or ($Note.visible and $Note.get_global_rect().has_point(pointer))
+	var body: Control = $EnvelopeHover
+	var note: Button = $Note
+	return Rect2(Vector2.ZERO, body.size).has_point(body.get_local_mouse_position()) or (
+		note.visible and Rect2(Vector2.ZERO, note.size).has_point(note.get_local_mouse_position())
+	)
 
 func _reconcile_hover() -> void:
 	if not reading:

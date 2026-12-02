@@ -97,7 +97,12 @@ func _ready() -> void:
 	view_label.hide()
 	letter = LetterScene.instantiate()
 	letter.name = "Letter"
-	letter.position = Vector2(192, 340)
+	letter.position = Vector2(329, 422)
+	letter.rotation_degrees = 16.0
+	var caption: Label = letter.get_node("Caption")
+	caption.pivot_offset = caption.size * 0.5
+	caption.rotation = -letter.rotation
+	letter.scale = Vector2.ONE * 0.65
 	ui.add_child(letter)
 	letter.reading_changed.connect(_letter_reading_changed)
 	resized.connect(_layout)
