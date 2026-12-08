@@ -8,6 +8,10 @@
 layout_mode = 0
 script = ExtResource("1")
 
+[node name="MoveAudio" type="AudioStreamPlayer" parent="."]
+volume_db = -6.0
+bus = &"SFX"
+
 [node name="TopStrip" type="NinePatchRect" parent="."]
 layout_mode = 0
 mouse_filter = 2

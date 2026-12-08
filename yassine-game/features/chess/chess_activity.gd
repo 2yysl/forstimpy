@@ -11,6 +11,10 @@ const COLOUR_REVEAL_SECONDS := 1.2
 @export var visual_theme: Resource = preload("res://features/chess/chess_visual_theme.tres")
 @export var idle_dialogue := "hey bro, your move. no rush."
 @export var thinking_dialogue := "hmm… let me think."
+@export_group("Move audio")
+@export var move_sound: AudioStream = preload("res://features/chess/assets/sfx/chess_sound6.wav")
+@export var capture_sound: AudioStream = preload("res://features/chess/assets/sfx/chess_sound7.wav")
+@export var castling_sound: AudioStream = preload("res://features/chess/assets/sfx/chess_sound3.wav")
 var game = Rules.new()
 var bot: Node
 var human_color := 0
@@ -60,6 +64,8 @@ var board_frame: NinePatchRect
 var envelope: TextureRect
 var back: Button
 var scene_font: Font
+
+@onready var move_audio: AudioStreamPlayer = $MoveAudio
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -370,6 +376,7 @@ func suspend_match() -> void:
 	bot.cancel()
 	thinking = false
 	suspended = true
+	move_audio.stop()
 	colour_timer.paused = true
 	process_mode = Node.PROCESS_MODE_DISABLED
 	hide()
@@ -619,8 +626,10 @@ func _commit_move(move: Dictionary, before: Dictionary) -> bool:
 		return false
 	# Capture identity must be read before play removes it, including en passant.
 	var mover: int = game.turn
+	var piece := absi(game.board[move.from])
+	var castling := piece == Rules.KING and absi(move.to - move.from) == 2
 	var taken: int = game.board[move.to]
-	if absi(game.board[move.from]) == Rules.PAWN and move.to == game.ep and taken == 0:
+	if piece == Rules.PAWN and move.to == game.ep and taken == 0:
 		taken = game.board[move.to + mover * 8]
 	if not game.play(move):
 		return false
@@ -632,6 +641,14 @@ func _commit_move(move: Dictionary, before: Dictionary) -> bool:
 	history.record(before, move, human_color)
 	record.append(before, move, game)
 	last_move = move
+	var sound := move_sound
+	if castling:
+		sound = castling_sound
+	elif taken != 0:
+		sound = capture_sound
+	if sound != null:
+		move_audio.stream = sound
+		move_audio.play()
 	return true
 
 func _refresh_captures() -> void:
