@@ -20,14 +20,16 @@ func wait_match(a) -> void:
 	var deadline := Time.get_ticks_msec() + 5000
 	while (a.choosing_colour or a.thinking) and Time.get_ticks_msec() < deadline:
 		await process_frame
-	check(not a.choosing_colour and not a.thinking, "Reveal automatically reaches the player's turn")
+	check(not a.choosing_colour and not a.thinking, "Continuing reaches the player's turn")
 
 func run() -> void:
 	var scene = load("res://features/chess/ChessActivity.tscn")
 	var a = scene.instantiate()
 	root.add_child(a)
-	check(a.choosing_colour and a.human_color == 0 and a.status.text == "choose a fist.", "Entry asks choose a fist before assigning a colour")
-	check(a.fist_choice.visible and not a.board_frame.visible, "Fists occupy the board area before play")
+	check(a.choosing_colour and a.human_color == 0 and a.status.text == "choose a paw.", "Entry asks choose a paw before assigning a colour")
+	check(a.fist_choice.visible and not a.board_frame.visible, "Paws occupy the selection area before play")
+	check(a.fist_choice.position.y == a.header.get_rect().end.y + 2.0 and a.dialogue_bubble.z_index > a.fist_choice.z_index, "Paws start below the header with the dialogue layered above")
+	check(not a.inventory.visible and not a.get_node("MovePanel").visible and not a.get_node("MovesButton").visible and not a.continue_after_reveal.visible, "Inventory, moves and Continue are hidden before selection")
 	check(not a.has_node("TopStrip/Controls/Colors") and not a.has_node("TopStrip/Controls/Actions"), "Manual colour and Restart controls removed")
 	check(a.previous.disabled and a.takeback.disabled and a.resign.disabled, "Inventory is unavailable before colour selection")
 	var opening_rng: int = a.bot.rng.state
@@ -57,6 +59,7 @@ func run() -> void:
 			check(a.fist_choice.get_node("Left/Hand").texture == a.visual_theme.left_fist_closed and a.fist_choice.get_node("Right/Hand").texture == a.visual_theme.right_fist_closed, "Entry uses separate left/right closed images")
 			chosen.pressed.emit()
 			check(a.human_color == expected and a.choosing_colour, "Selected hidden queen sets the player's colour during reveal")
+			check(not a.inventory.visible and chosen.get_parent().visible and a.continue_after_reveal.visible, "Queen reveal exposes Continue and keeps inventory hidden")
 			check(chosen.get_node("Hand/Queen").texture == a.visual_theme.piece_texture(expected * Rules.QUEEN) and chosen.get_node("Hand/Queen").visible and not other.get_node("Hand/Queen").visible, "Only the selected fist reveals its correct queen texture")
 			check(chosen.get_node("Hand").texture == (a.visual_theme.left_fist_opened if hand == 0 else a.visual_theme.right_fist_opened) and other.get_node("Hand").texture == (a.visual_theme.right_fist_closed if hand == 0 else a.visual_theme.left_fist_closed), "Chosen fist opens while the other stays closed")
 			other.pressed.emit()
@@ -64,8 +67,13 @@ func run() -> void:
 			check(a.human_color == expected and chosen.disabled and other.disabled, "Repeated or alternate clicks cannot change the committed result")
 			a.select_square(Rules.square("e2"))
 			check(not a.thinking and a.history.entries.is_empty() and a.selected == -1, "Chess remains frozen while the queen is shown")
+			if left_colour == 1 and hand == 0:
+				await pause(1.4)
+				check(a.choosing_colour and a.record == null and not a.thinking, "Waiting at the reveal cannot start the match")
+			a.continue_after_reveal.pressed.emit()
 			await wait_match(a)
-			check(a.human_color == expected and a.game.turn == expected and a.board_frame.visible and not a.fist_choice.visible, "Match uses assigned colour and shows the board without another click")
+			check(a.human_color == expected and a.game.turn == expected and a.board_frame.visible and not a.fist_choice.visible, "Continue opens the board with the assigned colour")
+			check(a.inventory.visible and not a.continue_after_reveal.visible and not a.has_node("Letter"), "Board shows inventory and the letter stays at the table")
 			check(a.history.entries.size() == (0 if expected == 1 else 1), "White player moves first; Black player receives exactly one White opening")
 			if expected == -1:
 				check(a.game.board[Rules.square("e4")] == Rules.PAWN, "Character opens legally as White when player draws Black")
@@ -77,16 +85,16 @@ func run() -> void:
 			while a.thinking and Time.get_ticks_msec() < deadline:
 				await process_frame
 			check(a.game.board[Rules.square(to_square)] == expected * Rules.PAWN and a.game.turn == expected, "Assigned player colour accepts a legal move and character reply")
-	# Leaving or resetting during the reveal must invalidate its timer.
+	# Leaving or resetting must make Continue unavailable.
 	a.restart(0)
 	a.fist_choice.choose(0)
 	a.leave_match()
-	await pause(a.COLOUR_REVEAL_SECONDS + 0.1)
-	check(a.choosing_colour and not a.thinking and a.history.entries.is_empty(), "Leaving during reveal cancels delayed match startup")
+	a.continue_after_reveal.pressed.emit()
+	check(a.choosing_colour and not a.thinking and a.history.entries.is_empty(), "A hidden Continue cannot start a suspended match")
 	a.restart(0)
 	a.fist_choice.choose(1)
 	a.restart(0)
-	await pause(a.COLOUR_REVEAL_SECONDS + 0.1)
+	a.continue_after_reveal.pressed.emit()
 	check(a.human_color == 0 and a.fist_choice.selected_hand == -1 and not a.thinking, "A fresh entry cannot inherit a stale reveal result")
 	# Asset replacement must not alter the already committed colour.
 	var committed: int = a.fist_choice.left_colour

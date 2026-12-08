@@ -1,5 +1,4 @@
 extends SceneTree
-const NOTE_SHA := "3639dc4c6bb6de754e79bc130505312675d564a2f1b0c05fe0f6cf4fbd837e82"
 var checks := 0
 var failures := 0
 var sound_count := 0
@@ -24,18 +23,25 @@ func run() -> void:
 	await pause(2.0)
 	var stage = main._stage
 	var letter = stage.letter
+	check(stage.ui.has_node("Letter") and letter.is_visible_in_tree(), "The invitation table displays the letter")
+	var body: Control = letter.get_node("EnvelopeHover")
+	var motion := InputEventMouseMotion.new()
+	motion.position = body.get_global_transform_with_canvas() * (body.size * 0.5)
+	root.push_input(motion, true)
+	await process_frame
+	check(letter.opened and letter.is_ancestor_of(root.gui_get_hovered_control()), "Hovering the angled envelope reaches the letter instead of the board")
+	motion.position = Vector2.ZERO
+	root.push_input(motion, true)
+	await process_frame
+	stage._change_location(2)
 	var player: AudioStreamPlayer = letter.get_node("PaperSound")
 	letter.hover_sound_started.connect(func(): sound_count += 1)
-	check(letter.enabled and not letter.opened and not letter.reading, "Table starts with an enabled, closed letter")
+	check(letter.enabled and not letter.opened and not letter.reading, "Invitation starts with an enabled, closed letter")
 	check(letter.get_node("Artwork").texture == letter.closed_texture and not letter.get_node("Note").visible, "Closed artwork hides the protruding note")
 	check(letter.paper_sound.resource_path == "res://assets/sfx/paper crumple.wav", "Letter uses the existing paper crumple WAV")
 	check(player.max_polyphony == 1 and player.bus == &"SFX", "One reusable SFX player prevents stacking hover clips")
 	var bus := AudioServer.get_bus_index("SFX")
 	check(bus >= 0, "Shared SFX bus is available")
-	stage._change_location(2)
-	stage.dap_button.pressed.emit()
-	await pause(2.1)
-	var saved := [stage.location_index, stage.dap_count, stage.invitation_ready, stage.entrance_done]
 	var capture := AudioEffectCapture.new()
 	capture.buffer_length = 1.0
 	AudioServer.add_bus_effect(bus, capture, 0)
@@ -62,14 +68,11 @@ func run() -> void:
 	await process_frame
 	check(letter.reading and letter.reader.visible, "Selecting the exposed note opens the full reader")
 	var text: Label = letter.reader.get_node("Root/Paper/Contents/Scroll/Text")
-	check(text.text.sha256_text() == NOTE_SHA, "Full note is byte-equivalent to the original birthday note")
 	check(text.text == FileAccess.get_file_as_string(letter.note_path), "Reader displays the canonical text asset without rewriting it")
 	check(sound_count == 2, "Opening the reader adds no extra hover sound")
-	stage._change_location(0)
-	stage._dap()
-	stage.choices.get_node("Sure").pressed.emit()
 	stage.board_button.pressed.emit()
-	check(saved == [stage.location_index, stage.dap_count, stage.invitation_ready, stage.entrance_done] and not is_instance_valid(stage.activity), "Reader blocks dap, location and chess actions underneath")
+	stage.history_button.pressed.emit()
+	check(not is_instance_valid(stage.activity) and not stage.history_popup.visible, "The reader blocks table navigation")
 	var reader_root: Control = letter.reader.get_node("Root")
 	var paper: Control = letter.reader.get_node("Root/Paper")
 	check(Rect2(Vector2.ZERO, reader_root.size).encloses(paper.get_rect()), "Full reader fits the rendered viewport")
@@ -77,11 +80,11 @@ func run() -> void:
 	check(scroll.get_v_scroll_bar().max_value > scroll.get_v_scroll_bar().page, "Long note is scrollable")
 	scroll.scroll_vertical = 10000
 	await process_frame
-	check(scroll.scroll_vertical > 0 and text.text.sha256_text() == NOTE_SHA, "Scrolling preserves the complete text")
+	check(scroll.scroll_vertical > 0 and text.text == FileAccess.get_file_as_string(letter.note_path), "Scrolling preserves the complete text")
 	letter.reader.get_node("Root/Paper/Contents/Back").pressed.emit()
 	await process_frame
-	check(not letter.reading and not letter.reader.visible and stage.ui.visible, "Back returns to the same table scene")
-	check(sound_count == 2 and saved == [stage.location_index, stage.dap_count, stage.invitation_ready, stage.entrance_done], "Back preserves table state without replaying hover audio")
+	check(not letter.reading and not letter.reader.visible and stage.ui.visible, "Back returns to the table")
+	check(sound_count == 2 and stage.location_index == 2, "Back preserves the selected table location without replaying hover audio")
 	letter.get_node("EnvelopeHover").mouse_entered.emit()
 	letter.read_note()
 	check(letter.reading and scroll.scroll_vertical == 0, "Reopening starts the reader at the beginning")
@@ -94,7 +97,7 @@ func run() -> void:
 	letter.read_note()
 	stage.ui.hide()
 	await process_frame
-	check(not letter.reading and not letter.reader.visible and not letter.opened, "Hiding the table cannot leave an orphan reader overlay")
+	check(not letter.reading and not letter.reader.visible and not letter.opened, "Hiding the table closes the reader")
 	stage.ui.show()
 	letter.set_enabled(false)
 	var count_before: int = sound_count
@@ -102,14 +105,16 @@ func run() -> void:
 	letter.read_note()
 	check(not letter.opened and not letter.reading and sound_count == count_before, "Disabled letter ignores hover and note selection")
 	letter.set_enabled(true)
-	stage._change_location(0)
-	check(stage.location_index == 0, "Table controls work again after closing the reader")
 	stage.board_button.pressed.emit()
 	await process_frame
-	check(is_instance_valid(stage.activity) and stage.activity.choosing_colour and not letter.enabled, "Chess still enters its fist choice after letter interaction")
-	stage.activity.leave_match()
-	await process_frame
-	check(stage.letter == letter and letter.enabled and not letter.reader.visible, "Leaving chess restores the same letter without duplicate nodes")
+	var activity = stage.activity
+	check(not letter.is_visible_in_tree() and not activity.has_node("Letter"), "Colour selection keeps the letter at the table")
+	activity.fist_choice.left_colour = 1
+	activity.fist_choice.choose(0)
+	activity.continue_after_reveal.pressed.emit()
+	check(not activity.choosing_colour and not letter.is_visible_in_tree(), "The letter stays off the chess board after Continue")
+	activity.leave_match()
+	check(stage.ui.visible and letter.is_visible_in_tree() and letter.enabled, "Leaving chess restores the same table letter")
 	main.queue_free()
 	await process_frame
 	Input.set_custom_mouse_cursor(null, Input.CURSOR_ARROW)

@@ -41,7 +41,7 @@ func run() -> void:
 	var fist_state: int = a.fist_choice.rng.state
 	var left_colour: int = a.fist_choice.left_colour
 	a.back.pressed.emit()
-	check(a.suspended and not a.visible and stage.ui.visible and stage.letter.enabled, "Back suspends chess and restores the table and letter")
+	check(a.suspended and not a.visible and stage.ui.visible and stage.letter.is_visible_in_tree(), "Back suspends chess and restores the table letter")
 	check(a.process_mode == Node.PROCESS_MODE_DISABLED and stage.match_layer.get_child_count() == 1, "Exactly one retained match has its processing disabled")
 	a.fist_choice.choose(0)
 	check(a.human_color == 0 and a.fist_choice.selected_hand == -1, "Hidden fists cannot be selected")
@@ -55,11 +55,10 @@ func run() -> void:
 	a.fist_choice.choose(0)
 	await pause(0.2)
 	a.back.pressed.emit()
-	var reveal_left: float = a.colour_timer.time_left
-	await pause(1.4)
-	check(a.choosing_colour and a.human_color == 1 and is_equal_approx(a.colour_timer.time_left, reveal_left), "Leaving during the reveal freezes its remaining time and committed colour")
+	check(a.choosing_colour and a.human_color == 1 and not a.continue_after_reveal.is_visible_in_tree(), "Leaving during the reveal keeps the committed colour")
 	stage.board_button.pressed.emit()
-	await pause(reveal_left + 0.15)
+	check(a.continue_after_reveal.is_visible_in_tree() and a.choosing_colour, "Returning restores the reveal and waits for Continue")
+	a.continue_after_reveal.pressed.emit()
 	check(not a.choosing_colour and a.human_color == 1 and a.history.entries.is_empty(), "The same reveal completes after returning without another fist choice")
 	a.bot.behavior = a.bot.behavior.duplicate()
 	a.bot.behavior.think_delay_seconds = 0.6

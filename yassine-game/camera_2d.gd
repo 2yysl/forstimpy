@@ -1,5 +1,7 @@
+extends Node2D
+
 func pan_into_game() -> void:
-	var camera := $Camera2D
+	var camera: Camera2D = $Camera2D
 	var distance := get_viewport_rect().size.y / camera.zoom.y
 
 	var tween := create_tween()

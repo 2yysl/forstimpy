@@ -7,7 +7,13 @@ const BASE := Vector2(1280, 720)
 const DESK_TEXTURE := preload("res://assets/drawn assets/desk.png")
 const DESK_REGION := Rect2(128, 454, 1024, 266)
 const DESK_TOP_Y := 387.5
-const LetterScene = preload("res://features/letter/LetterInteraction.tscn")
+const SETTING_BUTTON_SIZE := Vector2(46, 44)
+const SETTING_FONT_SIZE := 22
+const RESPONSE_ROW_Y := 644.0
+const RESPONSE_BUTTON_HEIGHT := 52.0
+const TANGERS_BACKGROUND := preload("res://assets/backgrounds/tangersbackground.png")
+const BESSERER_BACKGROUND := preload("res://assets/backgrounds/195background.png")
+const LOCATION_TEXT_COLORS := [INK, CREAM, Color("#fff8ef")]
 const DapScene = preload("res://features/dap/DapInteraction.tscn")
 var overhead := false
 var started := false
@@ -31,7 +37,6 @@ var dap_line: Label
 var board_button: Button
 var back_button: Button
 var view_label: Label
-var letter
 var dap
 
 func _ready() -> void:
@@ -46,11 +51,11 @@ func _ready() -> void:
 	settings_panel.position = Vector2(-180, 130)
 	settings_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ui.add_child(settings_panel)
-	_label(settings_panel, "setting", Vector2.ZERO, Vector2(160, 35), 22)
+	_label(settings_panel, "setting", Vector2.ZERO, Vector2(160, 35), SETTING_FONT_SIZE)
 	var names := ["Park", "Tangers", "195 Besserer"]
 	var colors := [Color("#c3825c"), Color("#7d8b90"), Color("#a30c31")]
 	for i in range(3):
-		var button := _button(settings_panel, str(i + 1), Vector2(0, 44 + i * 55), Vector2(46, 44), colors[i])
+		var button := _button(settings_panel, str(i + 1), Vector2(0, 44 + i * 55), SETTING_BUTTON_SIZE, colors[i])
 		button.tooltip_text = names[i]
 		button.pressed.connect(_change_location.bind(i))
 	dialogue = _label(ui, "", Vector2(250, 30), Vector2(860, 85), 34)
@@ -63,10 +68,10 @@ func _ready() -> void:
 	choices.name = "Responses"
 	choices.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ui.add_child(choices)
-	var sure := _button(choices, '"sure"', Vector2(315, 644), Vector2(230, 52), Color("#5655d8"))
+	var sure := _button(choices, '"sure"', Vector2(315, RESPONSE_ROW_Y), Vector2(230, RESPONSE_BUTTON_HEIGHT), Color("#5655d8"))
 	sure.name = "Sure"
 	sure.pressed.connect(_answer.bind(false))
-	var joke := _button(choices, '"yes but red"', Vector2(750, 644), Vector2(230, 52), Color("#d63d4a"))
+	var joke := _button(choices, '"yes but red"', Vector2(750, RESPONSE_ROW_Y), Vector2(230, RESPONSE_BUTTON_HEIGHT), Color("#d63d4a"))
 	joke.name = "YesButRed"
 	joke.pressed.connect(_answer.bind(true))
 	choices.hide()
@@ -98,18 +103,9 @@ func _ready() -> void:
 	view_label = _label(ui, "chess board placeholder", Vector2(470, 668), Vector2(370, 30), 18)
 	view_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	view_label.hide()
-	letter = LetterScene.instantiate()
-	letter.name = "Letter"
-	letter.position = Vector2(329, 422)
-	letter.rotation_degrees = 16.0
-	var caption: Label = letter.get_node("Caption")
-	caption.pivot_offset = caption.size * 0.5
-	caption.rotation = -letter.rotation
-	letter.scale = Vector2.ONE * 0.65
-	ui.add_child(letter)
-	letter.reading_changed.connect(_letter_reading_changed)
 	resized.connect(_layout)
 	_layout()
+	_change_location(location_index)
 
 func _label(parent: Node, text: String, pos: Vector2, extent: Vector2, font_size: int) -> Label:
 	var label := Label.new()
@@ -131,8 +127,8 @@ func _button(parent: Node, text: String, pos: Vector2, extent: Vector2, color: C
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	button.add_theme_font_override("font", preload("res://ttf/JetBrainsMono-Regular.ttf"))
 	button.add_theme_font_size_override("font_size", 23)
-	button.add_theme_color_override("font_color", color)
-	button.add_theme_color_override("font_hover_color", color)
+	for state in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
+		button.add_theme_color_override(state, color)
 	for state_name in ["normal", "hover", "pressed", "focus", "disabled"]:
 		var style := StyleBoxFlat.new()
 		style.bg_color = Color(1, 1, 1, 0) if invisible else CREAM
@@ -171,23 +167,21 @@ func start_game() -> void:
 func _show_invitation() -> void:
 	if overhead:
 		return
-	dialogue.text = "Want to play chess?"
+	dialogue.text = "Let's play chess."
 	dialogue.show()
 	choices.show()
 	board_button.disabled = false
-	letter.set_enabled(true)
-
-func _letter_is_reading() -> bool:
-	return is_instance_valid(letter) and letter.reading
 
 func _change_location(index: int) -> void:
-	if _letter_is_reading():
-		return
 	location_index = index
+	for label in [dialogue, dap_line]:
+		label.add_theme_color_override("font_color", LOCATION_TEXT_COLORS[index])
+		label.add_theme_color_override("font_outline_color", INK)
+		label.add_theme_constant_override("outline_size", 0 if index == 0 else 3)
 	queue_redraw()
 
 func _dap() -> void:
-	if not entrance_done or changing_view or overhead or not ui.is_visible_in_tree() or _letter_is_reading():
+	if not entrance_done or changing_view or overhead or not ui.is_visible_in_tree():
 		return
 	dap.trigger()
 
@@ -209,16 +203,11 @@ func _table_visibility_changed() -> void:
 		hand_hover = false
 		queue_redraw()
 
-func _letter_reading_changed(reading: bool) -> void:
-	if reading:
-		dap.stop()
-
 func _answer(joke: bool) -> void:
-	if changing_view or not invitation_ready or _letter_is_reading():
+	if changing_view or not invitation_ready:
 		return
 	changing_view = true
 	dap.stop()
-	letter.set_enabled(false)
 	choices.hide()
 	board_button.disabled = true
 	if joke:
@@ -269,7 +258,6 @@ void fragment() {
 	wipe_material.shader = wipe_shader
 	cover.material = wipe_material
 	overhead = to_overhead
-	letter.visible = not overhead
 	dialogue.hide()
 	choices.hide()
 	dap_line.hide()
@@ -284,7 +272,6 @@ void fragment() {
 	wipe.tween_method(func(value: float): wipe_material.set_shader_parameter("progress", value), 0.0, 1.0, 0.55)
 	await wipe.finished
 	wipe_layer.queue_free()
-	letter.set_enabled(not overhead)
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if overhead and event.is_action_pressed("ui_cancel"):
@@ -319,23 +306,19 @@ func _board(top_left: Vector2, top_right: Vector2, bottom_left: Vector2, bottom_
 	_line([top_left, top_right, bottom_right, bottom_left, top_left], INK, 5)
 
 func _draw() -> void:
+	if location_index != 0 and size.x > 0.0 and size.y > 0.0:
+		var background := TANGERS_BACKGROUND if location_index == 1 else BESSERER_BACKGROUND
+		var texture_size := background.get_size()
+		var cover_scale := maxf(size.x / texture_size.x, size.y / texture_size.y)
+		var crop_size := size / cover_scale
+		var crop := Rect2((texture_size - crop_size) * 0.5, crop_size)
+		draw_texture_rect_region(background, Rect2(Vector2.ZERO, size), crop)
 	draw_set_transform(layout_offset, 0.0, Vector2.ONE * layout_scale)
-	# Background details remain behind the same persistent foreground.
 	if location_index == 0:
 		_line([Vector2(1138, 430), Vector2(1130, 224), Vector2(1102, 185)], WOOD, 11)
 		for p in [Vector2(1090, 160), Vector2(1160, 165), Vector2(1120, 112)]:
 			draw_circle(p, 67, Color("#abc899"))
 		_line([Vector2(980, 156), Vector2(994, 163), Vector2(1008, 155)], INK, 3)
-	elif location_index == 1:
-		for x in [975, 1070, 1165]:
-			draw_rect(Rect2(x, 160, 60, 190), Color("#bed9d9"))
-			draw_rect(Rect2(x, 160, 60, 190), INK, false, 3)
-		_line([Vector2(945, 355), Vector2(1250, 355)], WOOD, 7)
-	else:
-		draw_rect(Rect2(1020, 145, 180, 200), Color("#e6d2bf"))
-		draw_rect(Rect2(1040, 165, 140, 110), Color("#a5c9d8"))
-		_line([Vector2(1110, 165), Vector2(1110, 275)], INK, 3)
-		_line([Vector2(1040, 220), Vector2(1180, 220)], INK, 3)
 	if overhead:
 		_shape([Vector2(240, 155), Vector2(1050, 155), Vector2(1110, 715), Vector2(185, 715)], WOOD)
 		_board(Vector2(410, 180), Vector2(890, 180), Vector2(410, 660), Vector2(890, 660))
