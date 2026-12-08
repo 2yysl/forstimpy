@@ -4,6 +4,9 @@ const INK := Color("#243333")
 const CREAM := Color("#fff2cc")
 const WOOD := Color("#bb805e")
 const BASE := Vector2(1280, 720)
+const DESK_TEXTURE := preload("res://assets/drawn assets/desk.png")
+const DESK_REGION := Rect2(128, 454, 1024, 266)
+const DESK_TOP_Y := 387.5
 const LetterScene = preload("res://features/letter/LetterInteraction.tscn")
 const DapScene = preload("res://features/dap/DapInteraction.tscn")
 var overhead := false
@@ -350,7 +353,11 @@ func _draw() -> void:
 		_line([Vector2(653, 220), Vector2(725, 216), Vector2(721, 248), Vector2(655, 250), Vector2(653, 220)], INK, 5)
 		_line([Vector2(630, 229), Vector2(653, 227)], INK, 5)
 		_line([Vector2(621, 269), Vector2(653, 279), Vector2(685, 264)], INK, 4)
-		_shape([Vector2(380, 395), Vector2(920, 395), Vector2(1240, 715), Vector2(40, 715)], WOOD)
+		# Keep the desk behind the board and extend its front edge to the viewport corners.
+		var desk_top := layout_offset.y + DESK_TOP_Y * layout_scale
+		draw_set_transform(Vector2.ZERO)
+		draw_texture_rect_region(DESK_TEXTURE, Rect2(0.0, desk_top, size.x, size.y - desk_top), DESK_REGION)
+		draw_set_transform(layout_offset, 0.0, Vector2.ONE * layout_scale)
 		_board(Vector2(461, 434), Vector2(835, 434), Vector2(318, 625), Vector2(982, 625))
 		_shape([Vector2(560, 330), Vector2(510, 351), Vector2(452, 398), Vector2(484, 419), Vector2(583, 370)], Color("#7caaa9"))
 		_shape([Vector2(752, 329), Vector2(807, 348), Vector2(911, 393), Vector2(888, 422), Vector2(735, 370)], Color("#7caaa9"))
