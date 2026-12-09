@@ -177,6 +177,10 @@ func run() -> void:
 	for uci in ["f2f3", "e7e5", "g2g4", "d8h4"]:
 		move(a, uci)
 	check(stage.match_archive.records.size() == 3 and a.record.result == "0-1" and a.new_game.visible, "Actual checkmate archives its full game and exposes New game")
+	a.back.pressed.emit()
+	check(stage.dialogue.text == "wanna play again?" and stage.response_button.text == "shore", "Returning after checkmate offers a rematch")
+	stage.response_button.pressed.emit()
+	check(a.choosing_colour and a.human_color == 0 and not a.suspended, "Accepting after checkmate opens fresh paw selection")
 	main.queue_free()
 	await process_frame
 	Input.set_custom_mouse_cursor(null, Input.CURSOR_ARROW)

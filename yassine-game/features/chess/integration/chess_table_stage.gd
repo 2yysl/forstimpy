@@ -129,7 +129,7 @@ func _show_invitation() -> void:
 	if is_instance_valid(activity):
 		if activity.ended.is_empty():
 			dialogue.text = "shall we continue?"
-		elif "resigned" in activity.ended:
+		else:
 			dialogue.text = "wanna play again?"
 			response_button.text = "shore"
 	history_button.show()
