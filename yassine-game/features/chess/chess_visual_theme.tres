@@ -1,9 +1,9 @@
 [gd_resource type="Resource" format=3 uid="uid://u6jy7iyh3oln"]
 
 [ext_resource type="Script" uid="uid://f4xlga6ll7x8" path="res://features/chess/chess_visual_theme.gd" id="1"]
-[ext_resource type="Texture2D" uid="uid://cfv247hbryqp1" path="res://features/chess/assets/pieces/white_pawn.svg" id="2"]
+[ext_resource type="Texture2D" path="res://features/chess/assets/pieces/white_pawn.png" id="2"]
 [ext_resource type="Texture2D" uid="uid://bjjkhywyvnl3i" path="res://features/chess/assets/pieces/white_knight.svg" id="3"]
-[ext_resource type="Texture2D" uid="uid://m7d6q0t8084p" path="res://features/chess/assets/pieces/white_bishop.svg" id="4"]
+[ext_resource type="Texture2D" path="res://features/chess/assets/pieces/white_bishop.png" id="4"]
 [ext_resource type="Texture2D" uid="uid://ddwhaxufjbqb4" path="res://features/chess/assets/pieces/white_rook.svg" id="5"]
 [ext_resource type="Texture2D" uid="uid://ckywidka2mkup" path="res://features/chess/assets/pieces/white_queen.svg" id="6"]
 [ext_resource type="Texture2D" uid="uid://d2n6iaopg7nv8" path="res://features/chess/assets/pieces/white_king.svg" id="7"]
