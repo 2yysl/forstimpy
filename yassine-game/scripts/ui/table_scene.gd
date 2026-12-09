@@ -306,11 +306,6 @@ func _draw() -> void:
 		var crop := Rect2((texture_size - crop_size) * 0.5, crop_size)
 		draw_texture_rect_region(background, Rect2(Vector2.ZERO, size), crop)
 	draw_set_transform(layout_offset, 0.0, Vector2.ONE * layout_scale)
-	if location_index == 0:
-		_line([Vector2(1138, 430), Vector2(1130, 224), Vector2(1102, 185)], WOOD, 11)
-		for p in [Vector2(1090, 160), Vector2(1160, 165), Vector2(1120, 112)]:
-			draw_circle(p, 67, Color("#abc899"))
-		_line([Vector2(980, 156), Vector2(994, 163), Vector2(1008, 155)], INK, 3)
 	if overhead:
 		_shape([Vector2(240, 155), Vector2(1050, 155), Vector2(1110, 715), Vector2(185, 715)], WOOD)
 		_board(Vector2(410, 180), Vector2(890, 180), Vector2(410, 660), Vector2(890, 660))
