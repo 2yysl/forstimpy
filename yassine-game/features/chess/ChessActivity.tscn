@@ -81,7 +81,6 @@ layout_mode = 0
 text = "back"
 flat = true
 alignment = 2
-tooltip_text = "Save this match for this session and return to the character"
 
 [node name="Arrow" type="TextureRect" parent="Back"]
 layout_mode = 0
@@ -167,7 +166,6 @@ visible = false
 size_flags_horizontal = 3
 custom_minimum_size = Vector2(0, 32)
 text = "new game"
-tooltip_text = "Keep this finished match in history and choose fists for a new game"
 
 [node name="ChessReview" type="Button" parent="Inventory/Contents/Buttons"]
 layout_mode = 2
@@ -175,21 +173,18 @@ visible = false
 size_flags_horizontal = 3
 custom_minimum_size = Vector2(0, 32)
 text = "review on Chess.com"
-tooltip_text = "Copy the complete game, then open Chess.com for PGN import"
 
 [node name="Takeback" type="Button" parent="Inventory/Contents/Buttons"]
 layout_mode = 2
 size_flags_horizontal = 3
 custom_minimum_size = Vector2(0, 32)
 text = "takeback"
-tooltip_text = "Win rock–paper–scissors to restore your previous turn."
 
 [node name="Resign" type="Button" parent="Inventory/Contents/Buttons"]
 layout_mode = 2
 size_flags_horizontal = 3
 custom_minimum_size = Vector2(0, 32)
 text = "resign"
-tooltip_text = "Concede the match."
 
 [node name="MovesButton" type="Button" parent="."]
 layout_mode = 0
@@ -232,7 +227,6 @@ theme_override_constants/separation = 6
 layout_mode = 2
 custom_minimum_size = Vector2(40, 30)
 text = "←"
-tooltip_text = "Previous move (review only)"
 
 [node name="Position" type="Label" parent="MovePanel/Contents/Replay"]
 layout_mode = 2
@@ -245,13 +239,11 @@ text = "0 / 0"
 layout_mode = 2
 custom_minimum_size = Vector2(40, 30)
 text = "→"
-tooltip_text = "Next move (review only)"
 
 [node name="Live" type="Button" parent="MovePanel/Contents/Replay"]
 layout_mode = 2
 custom_minimum_size = Vector2(66, 30)
 text = "live"
-tooltip_text = "Return to your current match"
 
 [node name="Close" type="Button" parent="MovePanel/Contents"]
 layout_mode = 2

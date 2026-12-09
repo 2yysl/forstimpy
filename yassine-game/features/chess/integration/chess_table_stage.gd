@@ -104,10 +104,9 @@ func _refresh_match_history() -> void:
 	for saved in match_archive.records:
 		var summary: String = saved.summary()
 		var item := history_list.add_item(summary)
-		history_list.set_item_tooltip(item, summary)
+		history_list.set_item_tooltip_enabled(item, false)
 	history_empty.visible = match_archive.records.is_empty()
 	history_button.text = str(match_archive.records.size())
-	history_button.tooltip_text = "Match history (%s)" % history_button.text
 
 func _show_match_history() -> void:
 	if changing_view or letter.reading:

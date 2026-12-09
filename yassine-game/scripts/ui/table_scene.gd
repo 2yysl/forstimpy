@@ -52,11 +52,9 @@ func _ready() -> void:
 	settings_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ui.add_child(settings_panel)
 	_label(settings_panel, "setting", Vector2.ZERO, Vector2(160, 35), SETTING_FONT_SIZE)
-	var names := ["Park", "Tangers", "195 Besserer"]
 	var colors := [Color("#c3825c"), Color("#7d8b90"), Color("#a30c31")]
 	for i in range(3):
 		var button := _button(settings_panel, str(i + 1), Vector2(0, 44 + i * 55), SETTING_BUTTON_SIZE, colors[i])
-		button.tooltip_text = names[i]
 		button.pressed.connect(_change_location.bind(i))
 	dialogue = _label(ui, "", Vector2(250, 30), Vector2(860, 85), 34)
 	dialogue.name = "Invitation"
@@ -77,7 +75,7 @@ func _ready() -> void:
 	choices.hide()
 	dap_button = _button(ui, "", Vector2(867, 340), Vector2(140, 108), INK, true)
 	dap_button.name = "Dap"
-	dap_button.tooltip_text = "dap?"
+	dap_button.tooltip_text = "dap"
 	dap_button.disabled = true
 	dap_button.pressed.connect(_dap)
 	dap_button.mouse_entered.connect(func(): hand_hover = true; queue_redraw())
@@ -93,7 +91,6 @@ func _ready() -> void:
 	ui.visibility_changed.connect(_table_visibility_changed)
 	board_button = _button(ui, "", Vector2(330, 451), Vector2(600, 175), INK, true)
 	board_button.name = "Board"
-	board_button.tooltip_text = "Play chess"
 	board_button.disabled = true
 	board_button.pressed.connect(_open_board)
 	back_button = _button(ui, "< back", Vector2(40, 642), Vector2(160, 48), INK)

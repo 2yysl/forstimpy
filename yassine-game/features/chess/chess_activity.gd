@@ -711,7 +711,8 @@ func _refresh_move_list(source, total: int) -> void:
 		move_labels = lines
 		list.clear()
 		for line in move_labels:
-			list.add_item(line)
+			var item := list.add_item(line)
+			list.set_item_tooltip_enabled(item, false)
 	$MovePanel/Contents/Empty.visible = total == 0
 	_refresh_move_selection(total)
 
