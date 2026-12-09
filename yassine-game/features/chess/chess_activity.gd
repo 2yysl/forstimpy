@@ -134,7 +134,7 @@ func _ready() -> void:
 	$MovePanel/Contents/Empty.add_theme_font_size_override("font_size", 12)
 	$MovePanel/Contents/List.add_theme_font_size_override("font_size", 12)
 	$PGN/Dialog/Contents/Help.add_theme_font_size_override("font_size", 14)
-	for button in [back, previous, next, live, new_game, chess_review, takeback, resign, continue_after_reveal, $MovesButton, $MovePanel/Contents/Close, $RPS/Dialog/Contents/Close] + $PGN/Dialog/Contents/Buttons.get_children() + promotion_row.get_children() + $RPS/Dialog/Contents/Choices.get_children():
+	for button in [back, previous, next, live, new_game, chess_review, takeback, resign, $MovesButton, $MovePanel/Contents/Close, $RPS/Dialog/Contents/Close] + $PGN/Dialog/Contents/Buttons.get_children() + promotion_row.get_children() + $RPS/Dialog/Contents/Choices.get_children():
 		_style_button(button)
 	var promotion_style := StyleBoxFlat.new()
 	promotion_style.bg_color = visual_theme.panel_color
@@ -274,7 +274,8 @@ func _layout() -> void:
 	dialogue_bubble.z_index = 3 if picking_colour else 0
 	if picking_colour:
 		var continue_y := size.y - 62.0
-		_place(continue_after_reveal, Rect2((size.x - 200.0) * 0.5, continue_y, 200, 44))
+		_place(continue_after_reveal, Rect2(Vector2.ZERO, size))
+		_place(continue_after_reveal.get_node("Prompt"), Rect2(0, continue_y, size.x, 44))
 		var wrist_y := header.get_rect().end.y + 2.0
 		var hand_width := minf(size.x * (0.86 if narrow else 0.56), size.y * 1.2)
 		var hand_bottom := back.position.y - 8.0 if (size.x - hand_width) * 0.5 < back.get_rect().end.x else size.y - 48.0
