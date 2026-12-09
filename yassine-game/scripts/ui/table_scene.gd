@@ -32,6 +32,7 @@ var ui: Control
 var settings_panel: Control
 var dialogue: Label
 var choices: Control
+var response_button: Button
 var dap_button: Button
 var dap_line: Label
 var board_button: Button
@@ -66,12 +67,9 @@ func _ready() -> void:
 	choices.name = "Responses"
 	choices.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ui.add_child(choices)
-	var sure := _button(choices, '"sure"', Vector2(315, RESPONSE_ROW_Y), Vector2(230, RESPONSE_BUTTON_HEIGHT), Color("#5655d8"))
-	sure.name = "Sure"
-	sure.pressed.connect(_answer.bind(false))
-	var joke := _button(choices, '"yes but red"', Vector2(750, RESPONSE_ROW_Y), Vector2(230, RESPONSE_BUTTON_HEIGHT), Color("#d63d4a"))
-	joke.name = "YesButRed"
-	joke.pressed.connect(_answer.bind(true))
+	response_button = _button(choices, "play", Vector2((BASE.x - 230) * 0.5, RESPONSE_ROW_Y), Vector2(230, RESPONSE_BUTTON_HEIGHT), INK)
+	response_button.name = "Play"
+	response_button.pressed.connect(_answer)
 	choices.hide()
 	dap_button = _button(ui, "", Vector2(867, 340), Vector2(140, 108), INK, true)
 	dap_button.name = "Dap"
@@ -200,21 +198,18 @@ func _table_visibility_changed() -> void:
 		hand_hover = false
 		queue_redraw()
 
-func _answer(joke: bool) -> void:
+func _answer() -> void:
 	if changing_view or not invitation_ready:
 		return
 	changing_view = true
 	dap.stop()
 	choices.hide()
 	board_button.disabled = true
-	if joke:
-		dialogue.text = "Red? Bro brought his own chess rules."
-		await get_tree().create_timer(2.2).timeout
 	await _switch_view(true)
 	changing_view = false
 
 func _open_board() -> void:
-	_answer(false)
+	_answer()
 
 func _return_to_table() -> void:
 	if changing_view:

@@ -38,7 +38,7 @@ func run() -> void:
 	main.title_screen.get_node("Continue").pressed.emit()
 	await pause(2.0)
 	var stage = main._stage
-	check(not stage.table_new_game.visible and stage.match_archive.records.is_empty(), "The table starts with no restart action or archived matches")
+	check(stage.response_button.text == "play" and stage.match_archive.records.is_empty(), "The table starts with no restart action or archived matches")
 	stage.board_button.pressed.emit()
 	var a = stage.activity
 	a.restart(1)
@@ -83,14 +83,14 @@ func run() -> void:
 	var saved_pgn: String = saved.pgn()
 	check("yyslChess beat you" in saved.summary() and "Resignation" in saved.summary(), "Match history names winner, loser and result")
 	a.back.pressed.emit()
-	check(a.suspended and stage.table_new_game.visible, "Back after a result exposes New game at the table")
-	stage.table_new_game.pressed.emit()
+	check(a.suspended and stage.dialogue.text == "wanna play again?" and stage.response_button.text == "shore", "Back after a result exposes New game at the table")
+	stage.response_button.pressed.emit()
 	check(not a.suspended and a.choosing_colour and a.human_color == 0 and a.record == null, "The table's New game starts fresh fists in the same activity")
 	check(stage.match_archive.records.size() == 1 and saved.pgn() == saved_pgn, "New game preserves the completed record and its full PGN")
 	a.back.pressed.emit()
 	check(stage.history_button.get_parent() == stage.settings_panel and stage.history_button.position.x == 0, "Match History is aligned with the Settings column")
 	var history_center: float = stage.settings_panel.position.y + stage.history_button.get_rect().get_center().y
-	check(is_equal_approx(history_center, stage.choices.get_node("Sure").get_rect().get_center().y), "Match History is centered on the invitation response row")
+	check(is_equal_approx(history_center, stage.response_button.get_rect().get_center().y), "Match History is centered on the invitation response row")
 	stage.history_button.pressed.emit()
 	check(stage.history_popup.visible and stage.history_list.item_count == 1, "Table button opens the existing session archive")
 	stage.history_list.item_selected.emit(0)

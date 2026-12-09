@@ -142,9 +142,8 @@ func run() -> void:
 	check(stage.dap_count == count_before, "A table transition blocks dap input")
 	stage.changing_view = false
 	stage.dap_button.pressed.emit()
-	stage.choices.get_node("YesButRed").pressed.emit()
-	check(not dap.active and not stage.dap_line.visible, "The affirmative joke path cancels dap before its dialogue delay")
-	await pause(2.4)
+	stage.response_button.pressed.emit()
+	check(not dap.active and not stage.dap_line.visible, "Play immediately cancels dap")
 	check(is_instance_valid(stage.activity) and stage.activity.choosing_colour and not dap.active, "Chess still opens its fists with dap stopped")
 	var fist_state: int = stage.activity.fist_choice.rng.state
 	var book_state: int = stage.activity.bot.rng.state

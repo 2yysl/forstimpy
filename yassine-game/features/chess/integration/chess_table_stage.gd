@@ -6,7 +6,6 @@ const LetterScene = preload("res://features/letter/LetterInteraction.tscn")
 var match_layer: CanvasLayer
 var activity: Control
 var match_archive = MatchArchive.new()
-var table_new_game: Button
 var history_button: Button
 var history_label: Label
 var history_popup: ColorRect
@@ -22,10 +21,6 @@ func _ready() -> void:
 	match_layer.name = "ChessLayer"
 	match_layer.layer = 20
 	add_child(match_layer)
-	table_new_game = _button(ui, "new game", Vector2(562, RESPONSE_ROW_Y), Vector2(156, RESPONSE_BUTTON_HEIGHT), INK)
-	table_new_game.name = "NewChessGame"
-	table_new_game.hide()
-	table_new_game.pressed.connect(_new_table_game)
 	var history_y := RESPONSE_ROW_Y + (RESPONSE_BUTTON_HEIGHT - SETTING_BUTTON_SIZE.y) * 0.5 - settings_panel.position.y
 	history_label = _label(settings_panel, "match history", Vector2(0, history_y - 36.0), Vector2(230, 35), SETTING_FONT_SIZE)
 	history_label.hide()
@@ -130,21 +125,25 @@ func _open_saved_match(index: int) -> void:
 
 func _show_invitation() -> void:
 	super._show_invitation()
-	if is_instance_valid(table_new_game):
-		table_new_game.visible = is_instance_valid(activity) and not activity.ended.is_empty()
-		history_button.show()
-		history_label.show()
-		letter.show()
-		letter.set_enabled(true)
+	response_button.text = "play"
+	if is_instance_valid(activity):
+		if activity.ended.is_empty():
+			dialogue.text = "shall we continue?"
+		elif "resigned" in activity.ended:
+			dialogue.text = "wanna play again?"
+			response_button.text = "shore"
+	history_button.show()
+	history_label.show()
+	letter.show()
+	letter.set_enabled(true)
 
-func _new_table_game() -> void:
-	if changing_view or history_popup.visible or not is_instance_valid(activity) or activity.ended.is_empty():
-		return
-	_open_match()
-	activity._return_live()
-	activity.start_new_game()
+func _answer() -> void:
+	_enter_table_match(true)
 
-func _answer(joke: bool) -> void:
+func _open_board() -> void:
+	_enter_table_match(false)
+
+func _enter_table_match(start_if_finished: bool) -> void:
 	if changing_view or history_popup.visible or letter.reading or not invitation_ready or (is_instance_valid(activity) and not activity.suspended):
 		return
 	changing_view = true
@@ -152,14 +151,10 @@ func _answer(joke: bool) -> void:
 	letter.set_enabled(false)
 	choices.hide()
 	board_button.disabled = true
-	if joke:
-		dialogue.text = "Red? Bro brought his own chess rules."
-		await get_tree().create_timer(2.2).timeout
 	_open_match()
+	if start_if_finished and not activity.ended.is_empty():
+		activity.start_new_game()
 	changing_view = false
-
-func _open_board() -> void:
-	_answer(false)
 
 func _open_match(saved_match := -1) -> void:
 	if letter.reading or (is_instance_valid(activity) and not activity.suspended):

@@ -36,9 +36,9 @@ func _run() -> void:
 	original.size = Vector2(1280, 720)
 	original.start_game()
 	await pause(0.6)
-	original.choices.get_node("Sure").pressed.emit()
+	original.response_button.pressed.emit()
 	await pause(1.0)
-	check(original.overhead and not original.changing_view, "Original main's sure path already transitions; reported indentation bug absent")
+	check(original.overhead and not original.changing_view, "Play opens the original overhead table view")
 	original.queue_free()
 	await process_frame
 	var entry_scene: String = ProjectSettings.get_setting("application/run/main_scene")
@@ -52,7 +52,7 @@ func _run() -> void:
 	var stage = main._stage
 	check(main.state == main.FlowState.STAGE and stage.invitation_ready, "Pan enters character invitation")
 	check(stage.choices.visible, "Invitation choices visible")
-	check(not stage.choices.has_node("NotNow") and stage.choices.get_child_count() == 2, "Invitation has only the two affirmative choices")
+	check(not stage.choices.has_node("NotNow") and stage.choices.get_child_count() == 1 and stage.response_button.text == "play", "Invitation has only one play response")
 	stage.dap_button.pressed.emit()
 	check(stage.dap_count == 1, "Character interaction remains usable during invitation")
 	stage._change_location(2)
@@ -104,15 +104,14 @@ func _run() -> void:
 	stage.activity.leave_match()
 	await process_frame
 	check(stage.choices.visible and stage.dialogue.visible, "Leaving chess restores the invitation")
-	stage.choices.get_node("Sure").pressed.emit()
+	stage.response_button.pressed.emit()
 	await process_frame
-	check(is_instance_valid(stage.activity), "Sure connected callback opens chess")
+	check(is_instance_valid(stage.activity), "Play opens chess")
 	stage.activity.leave_match()
 	await process_frame
-	stage.choices.get_node("YesButRed").pressed.emit()
-	check(stage.dialogue.text == "Red? Bro brought his own chess rules.", "Joke dialogue preserved")
-	await pause(2.4)
-	check(is_instance_valid(stage.activity), "Yes but red connected callback opens chess")
+	check(stage.dialogue.text == "shall we continue?" and stage.response_button.text == "play", "Unfinished match offers play to resume")
+	stage.response_button.pressed.emit()
+	check(stage.activity == activity and not activity.suspended, "Play immediately resumes the same match")
 	activity = stage.activity
 	activity.restart(1) # Known fixture for artwork/promotion; returning now resumes.
 	# Texture replacement is independent of the rules and retains aspect ratio.
