@@ -287,7 +287,7 @@ func _board(top_left: Vector2, top_right: Vector2, bottom_left: Vector2, bottom_
 			var c := top_left.lerp(bottom_left, (row + 1) / 8.0).lerp(top_right.lerp(bottom_right, (row + 1) / 8.0), (col + 1) / 8.0)
 			var d := top_left.lerp(bottom_left, (row + 1) / 8.0).lerp(top_right.lerp(bottom_right, (row + 1) / 8.0), col / 8.0)
 			draw_colored_polygon(PackedVector2Array([a, b, c, d]), Color("#e8e1b4") if (row + col) % 2 == 0 else Color("#709391"))
-			if row < 2 or row > 5:
+			if overhead and (row < 2 or row > 5):
 				var center := (a + b + c + d) * 0.25
 				var radius := 12.0 if overhead else 7.5
 				var piece_color := Color("#f9f3df") if row < 2 else INK
