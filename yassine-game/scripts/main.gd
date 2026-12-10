@@ -12,6 +12,8 @@ enum FlowState { TITLE, PANNING, STAGE }
 var state: FlowState = FlowState.TITLE
 var pan_progress := 0.0
 var _stage: Control
+var cursor_source: Image
+var cursor_texture: ImageTexture
 
 @onready var camera: Camera2D = $Camera2D
 @onready var title_screen: Control = $TitleScreen
@@ -20,20 +22,36 @@ var _stage: Control
 
 
 func _ready() -> void:
-	# Use the selected cursor unchanged in orientation; import settings limit its size.
 	var cursor_path: String = ProjectSettings.get_setting("display/mouse_cursor/custom_image", "")
-	var hand_cursor := load(cursor_path) as Texture2D
-	# Fingertip position in the selected source image, scaled to the imported texture.
-	var hand_hotspot := (Vector2(224.0 / 291.0, 91.0 / 255.0) * hand_cursor.get_size()).round()
-	Input.set_custom_mouse_cursor(hand_cursor, Input.CURSOR_ARROW, hand_hotspot)
-	Input.set_custom_mouse_cursor(hand_cursor, Input.CURSOR_POINTING_HAND, hand_hotspot)
+	if not cursor_path.is_empty():
+		var source := load(cursor_path) as Texture2D
+		if source:
+			cursor_source = source.get_image()
 	get_viewport().size_changed.connect(_layout)
 	title_screen.connect("continue_requested", _continue_to_stage)
 	_layout()
 	camera.make_current()
 
 
+func _resize_cursor() -> void:
+	if cursor_source == null:
+		return
+	var pixels := get_viewport_rect().size * get_viewport().get_stretch_transform().get_scale()
+	var ui_scale := maxf(0.8, minf(pixels.x / 1280.0, pixels.y / 720.0))
+	var width := clampi(roundi(64.0 * ui_scale), 1, 128)
+	if cursor_texture and cursor_texture.get_width() == width:
+		return
+	var height := maxi(1, roundi(width * float(cursor_source.get_height()) / cursor_source.get_width()))
+	var image := cursor_source.duplicate() as Image
+	image.resize(width, height, Image.INTERPOLATE_LANCZOS)
+	cursor_texture = ImageTexture.create_from_image(image)
+	var fingertip := (Vector2(224.0 / 291.0, 91.0 / 255.0) * cursor_texture.get_size()).round()
+	Input.set_custom_mouse_cursor(cursor_texture, Input.CURSOR_ARROW, fingertip)
+	Input.set_custom_mouse_cursor(cursor_texture, Input.CURSOR_POINTING_HAND, fingertip)
+
+
 func _layout() -> void:
+	_resize_cursor()
 	var view_size := get_viewport_rect().size
 	title_screen.call("fit_to_view", view_size)
 	game_host.position = Vector2(0.0, view_size.y)
