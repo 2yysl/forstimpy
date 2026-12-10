@@ -282,7 +282,7 @@ text = "review your game"
 [node name="Help" type="Label" parent="PGN/Dialog/Contents"]
 layout_mode = 2
 autowrap_mode = 3
-text = "Copy this game, then paste it into Chess.com's PGN field and choose Load. Review features depend on your Chess.com account. Lichess also accepts PGN imports; imported games are public."
+text = "Copy this game, then paste it into Chess.com's PGN field and choose Load. Review features depend on your Chess.com account."
 
 [node name="Text" type="TextEdit" parent="PGN/Dialog/Contents"]
 layout_mode = 2
@@ -304,11 +304,6 @@ text = "copy PGN"
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Chess.com"
-
-[node name="Lichess" type="Button" parent="PGN/Dialog/Contents/Buttons"]
-layout_mode = 2
-size_flags_horizontal = 3
-text = "Lichess"
 
 [node name="Close" type="Button" parent="PGN/Dialog/Contents/Buttons"]
 layout_mode = 2

@@ -12,7 +12,7 @@ Captured pieces appear beside the capturing side: your collection stays near you
 
 The inventory's **← / →** arrows review every recorded individual move; **live** returns to the current board. Match-history entries show the local finishing time, winner/loser or draw, and ending. Select one to replay it; **my game** restores an unfinished current match. Desktop shows the list beside the board; portrait uses the **match history** button.
 
-For a finished game, **review on Chess.com** copies its complete PGN and opens Chess.com's analysis page. Paste into its PGN field and choose Load. The dialog also provides manual copy and a Lichess import link. Analysis happens on the selected website, with its account/access rules; the game does not grade moves locally or upload automatically.
+For a finished game, **review on Chess.com** copies its complete PGN and opens Chess.com's analysis page. Paste into its PGN field and choose Load. The dialog also provides manual PGN copying. Analysis happens on Chess.com, with its account/access rules; the game does not grade moves locally or upload automatically.
 
 On the table scene, hover over the letter beside the dap interaction to open it and hear the existing paper-crumple clip. Click the exposed note to read the original birthday note. Back or Escape returns to the same table. The letter stays open while moving between its envelope and note, and closes when the cursor leaves.
 

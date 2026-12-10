@@ -81,8 +81,6 @@ const assert = require('node:assert/strict');
     const portraitPGN = await clipboard();
     check(portraitPGN.includes('[FEN "7k/5Q2/6K1/8/8/8/8/8 b - - 0 1"]') && portraitPGN.includes('1/2-1/2'), 'Portrait history opens and exports the selected stalemate exactly');
     await shot('13-portrait-export');
-    await click(245, 690, 200);
-    check((await page.evaluate(() => window.__reviewLinks)).includes('https://lichess.org/paste'), 'The optional Lichess action opens its official PGN import page');
     await page.keyboard.press('Escape');
     await wait(100);
     await click(335, 710);

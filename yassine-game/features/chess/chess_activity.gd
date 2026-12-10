@@ -6,7 +6,6 @@ const History = preload("res://features/chess/chess_history.gd")
 const Record = preload("res://features/chess/chess_record.gd")
 const Archive = preload("res://features/chess/match_archive.gd")
 const CHESS_REVIEW_URL := "https://www.chess.com/analysis"
-const LICHESS_REVIEW_URL := "https://lichess.org/paste"
 @export var visual_theme: Resource = preload("res://features/chess/chess_visual_theme.tres")
 @export var idle_dialogue := "your move btw."
 @export var thinking_dialogue := "hmm… let me think."
@@ -109,8 +108,7 @@ func _ready() -> void:
 	$MovePanel/Contents/List.item_selected.connect(_select_recorded_move)
 	$PGN/Dialog/Contents/Buttons/Close.pressed.connect(func(): $PGN.hide())
 	$PGN/Dialog/Contents/Buttons/Copy.pressed.connect(_copy_pgn)
-	$PGN/Dialog/Contents/Buttons/Chess.pressed.connect(_launch_review.bind(CHESS_REVIEW_URL))
-	$PGN/Dialog/Contents/Buttons/Lichess.pressed.connect(_launch_review.bind(LICHESS_REVIEW_URL))
+	$PGN/Dialog/Contents/Buttons/Chess.pressed.connect(_launch_review)
 	takeback.pressed.connect(_request_takeback)
 	resign.pressed.connect(_request_resignation)
 	$ConfirmResign.confirmed.connect(_resign)
@@ -788,16 +786,16 @@ func _copy_pgn() -> void:
 	if not suspended and $PGN.visible:
 		DisplayServer.clipboard_set($PGN/Dialog/Contents/Text.text)
 
-func _launch_review(url: String) -> void:
-	if suspended or not $PGN.visible or url not in [CHESS_REVIEW_URL, LICHESS_REVIEW_URL]:
+func _launch_review() -> void:
+	if suspended or not $PGN.visible:
 		return
 	_copy_pgn()
-	if OS.shell_open(url) != OK:
-		$PGN/Dialog/Contents/Help.text = "Open " + url + " in your browser, then paste the PGN shown below."
+	if OS.shell_open(CHESS_REVIEW_URL) != OK:
+		$PGN/Dialog/Contents/Help.text = "Open " + CHESS_REVIEW_URL + " in your browser, then paste the PGN shown below."
 
 func _open_external_review() -> void:
 	if _show_pgn():
-		_launch_review(CHESS_REVIEW_URL)
+		_launch_review()
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
