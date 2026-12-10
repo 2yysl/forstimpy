@@ -797,6 +797,22 @@ func _open_external_review() -> void:
 	if _show_pgn():
 		_launch_review()
 
+func _input(event: InputEvent) -> void:
+	if not event is InputEventKey or not event.pressed or event.echo:
+		return
+	if not is_visible_in_tree() or inventory_open or _replay_blocked():
+		return
+	match event.keycode:
+		KEY_LEFT:
+			if not previous.disabled:
+				_review_previous()
+		KEY_RIGHT:
+			if not next.disabled:
+				_review_next()
+		_:
+			return
+	get_viewport().set_input_as_handled()
+
 func _unhandled_key_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
