@@ -1,5 +1,6 @@
 extends Control
 ## Storyboard prototype. All foreground art is replaceable; no chess rules yet.
+const BOARD_TILES := preload("res://features/chess/assets/chessboardtiles.png")
 const INK := Color("#243333")
 const CREAM := Color("#fff2cc")
 const WOOD := Color("#bb805e")
@@ -286,7 +287,9 @@ func _board(top_left: Vector2, top_right: Vector2, bottom_left: Vector2, bottom_
 			var b := top_left.lerp(bottom_left, row / 8.0).lerp(top_right.lerp(bottom_right, row / 8.0), (col + 1) / 8.0)
 			var c := top_left.lerp(bottom_left, (row + 1) / 8.0).lerp(top_right.lerp(bottom_right, (row + 1) / 8.0), (col + 1) / 8.0)
 			var d := top_left.lerp(bottom_left, (row + 1) / 8.0).lerp(top_right.lerp(bottom_right, (row + 1) / 8.0), col / 8.0)
-			draw_colored_polygon(PackedVector2Array([a, b, c, d]), Color("#e8e1b4") if (row + col) % 2 == 0 else Color("#709391"))
+			var uv := Vector2(col, row) / 8.0
+			var tile_uvs := PackedVector2Array([uv, uv + Vector2(0.125, 0), uv + Vector2(0.125, 0.125), uv + Vector2(0, 0.125)])
+			draw_colored_polygon(PackedVector2Array([a, b, c, d]), Color.WHITE, tile_uvs, BOARD_TILES)
 			if row < 2 or row > 5:
 				var center := (a + b + c + d) * 0.25
 				var radius := 12.0 if overhead else 7.5
