@@ -31,7 +31,7 @@ func _ready() -> void:
 	history_button.pressed.connect(_show_match_history)
 	letter = LetterScene.instantiate()
 	letter.name = "Letter"
-	letter.position = Vector2(329, 422)
+	letter.position = Vector2(297, 422)
 	letter.rotation_degrees = 16.0
 	var caption: Label = letter.get_node("Caption")
 	caption.pivot_offset = caption.size * 0.5
