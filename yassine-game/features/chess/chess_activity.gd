@@ -112,7 +112,8 @@ func _ready() -> void:
 	$PGN/Dialog/Contents/Buttons/Chess.pressed.connect(_launch_review.bind(CHESS_REVIEW_URL))
 	$PGN/Dialog/Contents/Buttons/Lichess.pressed.connect(_launch_review.bind(LICHESS_REVIEW_URL))
 	takeback.pressed.connect(_request_takeback)
-	resign.pressed.connect(_resign)
+	resign.pressed.connect(_request_resignation)
+	$ConfirmResign.confirmed.connect(_resign)
 	for hand in 3:
 		$RPS/Dialog/Contents/Choices.get_child(hand).pressed.connect(_play_rps.bind(hand))
 	$RPS/Dialog/Contents/Close.pressed.connect(_close_rps)
@@ -324,6 +325,7 @@ func _layout_pgn() -> void:
 	_place($PGN/Dialog, Rect2((size - extent) * 0.5, extent))
 
 func restart(color: int) -> void:
+	$ConfirmResign.hide()
 	inventory_open = false
 	session += 1
 	bot.cancel()
@@ -379,6 +381,7 @@ func leave_match() -> void:
 	leave_requested.emit()
 
 func suspend_match() -> void:
+	$ConfirmResign.hide()
 	inventory_open = false
 	if suspended:
 		return
@@ -530,6 +533,12 @@ func _return_live() -> void:
 		continue_after_reveal.grab_focus()
 	if not rps_active and promotion_moves.is_empty() and ended.is_empty() and not choosing_colour and game.turn != human_color:
 		_bot_turn()
+
+func _request_resignation() -> void:
+	if resign.disabled or not resign.is_visible_in_tree():
+		return
+	$ConfirmResign.popup_centered()
+	$ConfirmResign.get_cancel_button().grab_focus()
 
 func _resign() -> void:
 	if suspended or review_record != null or choosing_colour or not ended.is_empty() or rps_active:

@@ -157,7 +157,17 @@ func _run() -> void:
 	a.restart(1)
 	a.select_square(Rules.square("e2"))
 	a.select_square(Rules.square("e4"))
+	if not a.inventory.visible:
+		a.get_node("InventoryButton").pressed.emit()
 	a.resign.pressed.emit()
+	var confirmation: ConfirmationDialog = a.get_node("ConfirmResign")
+	check(confirmation.visible and a.ended.is_empty(), "ff requests confirmation before ending the game")
+	confirmation.get_cancel_button().pressed.emit()
+	await process_frame
+	await process_frame
+	check(not confirmation.visible and a.ended.is_empty(), "Cancelling keeps the game in progress")
+	a.resign.pressed.emit()
+	confirmation.get_ok_button().pressed.emit()
 	actual = signature(a)
 	await pause(0.7)
 	check(a.ended == "Black wins — you resigned" and signature(a) == actual and not a.thinking, "Resign concedes and cancels pending replies")

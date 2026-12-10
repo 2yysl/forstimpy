@@ -195,7 +195,7 @@ text = "takeback"
 layout_mode = 2
 size_flags_horizontal = 3
 custom_minimum_size = Vector2(0, 32)
-text = "resign"
+text = "ff"
 
 [node name="Close" type="Button" parent="Inventory/Contents"]
 layout_mode = 2
@@ -392,3 +392,10 @@ mouse_filter = 2
 horizontal_alignment = 1
 vertical_alignment = 1
 text = "click anywhere to continue"
+
+[node name="ConfirmResign" type="ConfirmationDialog" parent="."]
+title = "Resign game?"
+exclusive = true
+dialog_text = "Resign this game?"
+ok_button_text = "ff"
+cancel_button_text = "keep playing"
