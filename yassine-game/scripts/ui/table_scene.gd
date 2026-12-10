@@ -287,8 +287,8 @@ func _board(top_left: Vector2, top_right: Vector2, bottom_left: Vector2, bottom_
 			var b := top_left.lerp(bottom_left, row / 8.0).lerp(top_right.lerp(bottom_right, row / 8.0), (col + 1) / 8.0)
 			var c := top_left.lerp(bottom_left, (row + 1) / 8.0).lerp(top_right.lerp(bottom_right, (row + 1) / 8.0), (col + 1) / 8.0)
 			var d := top_left.lerp(bottom_left, (row + 1) / 8.0).lerp(top_right.lerp(bottom_right, (row + 1) / 8.0), col / 8.0)
-			var uv := Vector2(col, row) / 8.0
-			var tile_uvs := PackedVector2Array([uv, uv + Vector2(0.125, 0), uv + Vector2(0.125, 0.125), uv + Vector2(0, 0.125)])
+			var uv := Vector2(8 - col, row) / 8.0
+			var tile_uvs := PackedVector2Array([uv, uv + Vector2(-0.125, 0), uv + Vector2(-0.125, 0.125), uv + Vector2(0, 0.125)])
 			draw_colored_polygon(PackedVector2Array([a, b, c, d]), Color.WHITE, tile_uvs, BOARD_TILES)
 			if row < 2 or row > 5:
 				var center := (a + b + c + d) * 0.25
