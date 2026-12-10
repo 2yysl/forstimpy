@@ -290,7 +290,7 @@ func _board(top_left: Vector2, top_right: Vector2, bottom_left: Vector2, bottom_
 			var uv := Vector2(8 - col, row) / 8.0
 			var tile_uvs := PackedVector2Array([uv, uv + Vector2(-0.125, 0), uv + Vector2(-0.125, 0.125), uv + Vector2(0, 0.125)])
 			draw_colored_polygon(PackedVector2Array([a, b, c, d]), Color.WHITE, tile_uvs, BOARD_TILES)
-			if row < 2 or row > 5:
+			if overhead and (row < 2 or row > 5):
 				var center := (a + b + c + d) * 0.25
 				var radius := 12.0 if overhead else 7.5
 				var piece_color := Color("#f9f3df") if row < 2 else INK

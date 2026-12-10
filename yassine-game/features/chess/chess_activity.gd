@@ -20,6 +20,7 @@ var human_color := 0
 var choosing_colour := true
 var fist_choice
 var selected := -1
+var marked_squares: Dictionary = {}
 var legal: Array = []
 var promotion_moves: Array = []
 var thinking := false
@@ -60,7 +61,6 @@ var rps_choice := -1
 var header: NinePatchRect
 var portrait: TextureRect
 var dialogue_bubble: TextureRect
-var board_frame: NinePatchRect
 @onready var continue_after_reveal: Button = $ContinueAfterReveal
 var back: Button
 var scene_font: Font
@@ -82,7 +82,6 @@ func _ready() -> void:
 	dialogue_bubble = $Dialogue
 	status = $Dialogue/Status
 	details = $Details
-	board_frame = $BoardFrame
 	back = $Back
 	inventory = $Inventory
 	previous = $MovePanel/Contents/Replay/Previous
@@ -193,7 +192,6 @@ func _apply_artwork() -> void:
 	portrait.texture = visual_theme.portrait_idle
 	$TopStrip/Memories.texture = visual_theme.memories
 	dialogue_bubble.texture = visual_theme.dialogue_bubble
-	board_frame.texture = visual_theme.board_frame
 	$Back/Arrow.texture = visual_theme.back_arrow
 	fist_choice.visual_theme = visual_theme
 	fist_choice.apply_artwork()
@@ -281,7 +279,6 @@ func _layout() -> void:
 		var bubble_width := minf(770.0, size.x - 32.0)
 		_place(dialogue_bubble, Rect2((size.x - bubble_width) * 0.5, wrist_y + (22.0 if narrow else 38.0), bubble_width, 52.0 if narrow else 76.0))
 	_place(status, Rect2(24, 6, dialogue_bubble.size.x - 48, dialogue_bubble.size.y - 12))
-	_place(board_frame, board_rect.grow(14))
 	_place($Promotion, Rect2(board_rect.position.x, board_rect.get_center().y - 24, board_rect.size.x, 48))
 	_place($RPS, Rect2(Vector2.ZERO, size))
 	_place($MovesShade, Rect2(Vector2.ZERO, size))
@@ -324,6 +321,7 @@ func _layout_pgn() -> void:
 	_place($PGN/Dialog, Rect2((size - extent) * 0.5, extent))
 
 func restart(color: int) -> void:
+	marked_squares.clear()
 	$ConfirmResign.hide()
 	inventory_open = false
 	session += 1
@@ -427,7 +425,6 @@ func _refresh() -> void:
 	portrait.texture = visual_theme.portrait_thinking if thinking else visual_theme.portrait_idle
 	var viewing_color := _view_colour()
 	$TopStrip/Controls/Assignment.text = "White or Black?" if viewing_color == 0 else ("You: White\n" + bot.behavior.display_name + ": Black" if viewing_color == 1 else "You: Black\n" + bot.behavior.display_name + ": White")
-	board_frame.visible = not choosing_colour or review_record != null
 	_refresh_captures()
 	var source = _review_source()
 	var total: int = source.moves.size() if source != null else 0
@@ -617,13 +614,24 @@ func _close_rps() -> void:
 		_bot_turn()
 
 func _gui_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
-		if board_rect.has_point(event.position):
-			var cell: Vector2 = (event.position - board_rect.position) / (board_rect.size.x / 8.0)
-			var column := int(cell.x)
-			var row := int(cell.y)
-			select_square(row * 8 + column if human_color == 1 else (7 - row) * 8 + 7 - column)
-			accept_event()
+	if not event is InputEventMouseButton or not event.pressed or not board_rect.has_point(event.position):
+		return
+	var cell := Vector2i((event.position - board_rect.position) / (board_rect.size.x / 8.0))
+	var index := cell.y * 8 + cell.x
+	if _view_colour() != 1:
+		index = 63 - index
+	match event.button_index:
+		MOUSE_BUTTON_LEFT:
+			select_square(index)
+		MOUSE_BUTTON_RIGHT:
+			if _replay_blocked() or review_record != null or moves_open or (inventory_open and $MovesShade.visible):
+				return
+			if not marked_squares.erase(index):
+				marked_squares[index] = true
+			queue_redraw()
+		_:
+			return
+	accept_event()
 
 func select_square(index: int) -> void:
 	if suspended or review_record != null or choosing_colour or thinking or not ended.is_empty() or game.turn != human_color or not promotion_moves.is_empty() or review_index >= 0 or rps_active or (inventory_open and $MovesShade.visible) or moves_open or $PGN.visible:
@@ -831,7 +839,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			leave_match()
 
 func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), visual_theme.panel_color)
+	draw_rect(Rect2(Vector2.ZERO, size), Color("#f7de9b"))
 	if (choosing_colour and review_record == null) or board_rect.size.x <= 0:
 		return
 	# The painted grid starts dark at the upper left. Mirror it for a light lower-right square.
@@ -845,6 +853,8 @@ func _draw() -> void:
 		for column in 8:
 			var index := row * 8 + column if colour == 1 else (7 - row) * 8 + 7 - column
 			var rect := Rect2(board_rect.position + Vector2(column, row) * cell, Vector2.ONE * cell)
+			if review_record == null and marked_squares.has(index):
+				draw_rect(rect, Color("#ff5858") if (row + column) % 2 == 0 else Color("#a93d3d"))
 			if index == selected or index == highlighted.get("from", -1) or index == highlighted.get("to", -1):
 				draw_rect(rect.grow(-2), visual_theme.highlight, false, 3)
 			if displayed.board[index] != 0:
@@ -856,7 +866,8 @@ func _draw() -> void:
 					draw_texture_rect(texture, Rect2(rect.get_center() - extent * 0.5, extent), false)
 			for move in ([] if review_index >= 0 or rps_active else legal):
 				if move.from == selected and move.to == index:
-					draw_circle(rect.get_center(), cell * 0.10, visual_theme.legal_destination)
+					var dot_color := Color("#4c8e8e") if (row + column) % 2 == 0 else Color("#206666")
+					draw_circle(rect.get_center(), cell * 0.15, dot_color)
 					break
 		var rank_label := str(8 - row if colour == 1 else row + 1)
 		draw_string(font, board_rect.position + Vector2(-24, (row + 0.6) * cell), rank_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, visual_theme.ink_color)
