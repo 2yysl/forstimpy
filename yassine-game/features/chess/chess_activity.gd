@@ -1,5 +1,6 @@
 extends Control
 signal leave_requested
+const BOARD_TILES := preload("res://features/chess/assets/chessboardtiles.png")
 const Rules = preload("res://features/chess/chess_rules.gd")
 const Bot = preload("res://features/chess/chess_bot.gd")
 const History = preload("res://features/chess/chess_history.gd")
@@ -833,6 +834,8 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), visual_theme.panel_color)
 	if (choosing_colour and review_record == null) or board_rect.size.x <= 0:
 		return
+	# The painted grid starts dark at the upper left. Mirror it for a light lower-right square.
+	draw_texture_rect(BOARD_TILES, Rect2(board_rect.position, Vector2(-board_rect.size.x, board_rect.size.y)), false)
 	var cell := board_rect.size.x / 8.0
 	var font: Font = scene_font if scene_font else ThemeDB.fallback_font
 	var displayed = replay_cache.position if review_index >= 0 else game
@@ -842,7 +845,6 @@ func _draw() -> void:
 		for column in 8:
 			var index := row * 8 + column if colour == 1 else (7 - row) * 8 + 7 - column
 			var rect := Rect2(board_rect.position + Vector2(column, row) * cell, Vector2.ONE * cell)
-			draw_rect(rect, visual_theme.light_square if (row + column) % 2 == 0 else visual_theme.dark_square)
 			if index == selected or index == highlighted.get("from", -1) or index == highlighted.get("to", -1):
 				draw_rect(rect.grow(-2), visual_theme.highlight, false, 3)
 			if displayed.board[index] != 0:
