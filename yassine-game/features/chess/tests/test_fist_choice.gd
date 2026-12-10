@@ -73,7 +73,7 @@ func run() -> void:
 			a.continue_after_reveal.pressed.emit()
 			await wait_match(a)
 			check(a.human_color == expected and a.game.turn == expected and a.board_frame.visible and not a.fist_choice.visible, "Continue opens the board with the assigned colour")
-			check(a.inventory.visible and not a.continue_after_reveal.visible and not a.has_node("Letter"), "Board shows inventory and the letter stays at the table")
+			check(a.get_node("InventoryButton").visible and not a.inventory.visible and not a.continue_after_reveal.visible and not a.has_node("Letter"), "Board shows inventory and the letter stays at the table")
 			check(a.history.entries.size() == (0 if expected == 1 else 1), "White player moves first; Black player receives exactly one White opening")
 			if expected == -1:
 				check(a.game.board[Rules.square("e4")] == Rules.PAWN, "Character opens legally as White when player draws Black")

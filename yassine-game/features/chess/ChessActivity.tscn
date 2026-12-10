@@ -142,6 +142,20 @@ size_flags_horizontal = 3
 custom_minimum_size = Vector2(0, 40)
 text = "Knight"
 
+[node name="InventoryButton" type="Button" parent="."]
+layout_mode = 0
+text = "inventory"
+
+[node name="MovesButton" type="Button" parent="."]
+layout_mode = 0
+text = "moves"
+
+[node name="MovesShade" type="ColorRect" parent="."]
+layout_mode = 0
+visible = false
+z_index = 20
+color = Color(0.08, 0.12, 0.12, 0.55)
+
 [node name="Inventory" type="PanelContainer" parent="."]
 layout_mode = 0
 
@@ -153,7 +167,7 @@ theme_override_constants/separation = 6
 layout_mode = 2
 text = "inventory"
 
-[node name="Buttons" type="HBoxContainer" parent="Inventory/Contents"]
+[node name="Buttons" type="HFlowContainer" parent="Inventory/Contents"]
 layout_mode = 2
 theme_override_constants/separation = 8
 
@@ -183,15 +197,9 @@ size_flags_horizontal = 3
 custom_minimum_size = Vector2(0, 32)
 text = "resign"
 
-[node name="MovesButton" type="Button" parent="."]
-layout_mode = 0
-text = "moves"
-
-[node name="MovesShade" type="ColorRect" parent="."]
-layout_mode = 0
-visible = false
-z_index = 20
-color = Color(0.08, 0.12, 0.12, 0.55)
+[node name="Close" type="Button" parent="Inventory/Contents"]
+layout_mode = 2
+text = "close"
 
 [node name="MovePanel" type="PanelContainer" parent="."]
 layout_mode = 0
@@ -310,7 +318,7 @@ text = "back"
 [node name="RPS" type="Control" parent="."]
 layout_mode = 0
 visible = false
-z_index = 10
+z_index = 32
 
 [node name="Shade" type="ColorRect" parent="RPS"]
 layout_mode = 1

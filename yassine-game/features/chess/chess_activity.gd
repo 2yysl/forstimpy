@@ -40,6 +40,7 @@ var record
 var archive = Archive.new()
 var review_record
 var replay_cache: Dictionary = {}
+var inventory_open := false
 var moves_open := false
 var move_labels: Array[String] = []
 var review_index := -1
@@ -70,10 +71,6 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 	scene_font = visual_theme.interface_font.duplicate() if visual_theme.interface_font else ThemeDB.fallback_font.duplicate()
-	# Keep local text crisp when this overlay compensates for the original
-	# project's canvas stretch; do not change the shared project's font resource.
-	if scene_font is FontFile:
-		scene_font.oversampling = 1.0
 	theme = Theme.new()
 	theme.default_font = scene_font
 	bot = Bot.new()
@@ -105,6 +102,8 @@ func _ready() -> void:
 	live.pressed.connect(_leave_replay)
 	new_game.pressed.connect(start_new_game)
 	chess_review.pressed.connect(_open_external_review)
+	$InventoryButton.pressed.connect(_toggle_inventory)
+	$Inventory/Contents/Close.pressed.connect(_toggle_inventory)
 	$MovesButton.pressed.connect(_show_moves)
 	$MovePanel/Contents/Close.pressed.connect(_close_moves)
 	$MovePanel/Contents/List.item_selected.connect(_select_recorded_move)
@@ -134,7 +133,7 @@ func _ready() -> void:
 	$MovePanel/Contents/Empty.add_theme_font_size_override("font_size", 12)
 	$MovePanel/Contents/List.add_theme_font_size_override("font_size", 12)
 	$PGN/Dialog/Contents/Help.add_theme_font_size_override("font_size", 14)
-	for button in [back, previous, next, live, new_game, chess_review, takeback, resign, $MovesButton, $MovePanel/Contents/Close, $RPS/Dialog/Contents/Close] + $PGN/Dialog/Contents/Buttons.get_children() + promotion_row.get_children() + $RPS/Dialog/Contents/Choices.get_children():
+	for button in [back, previous, next, live, new_game, chess_review, takeback, resign, $InventoryButton, $Inventory/Contents/Close, $MovesButton, $MovePanel/Contents/Close, $RPS/Dialog/Contents/Close] + $PGN/Dialog/Contents/Buttons.get_children() + promotion_row.get_children() + $RPS/Dialog/Contents/Choices.get_children():
 		_style_button(button)
 	var promotion_style := StyleBoxFlat.new()
 	promotion_style.bg_color = visual_theme.panel_color
@@ -180,11 +179,12 @@ func _ready() -> void:
 	restart(0)
 
 func _fit_window() -> void:
-	# The original project stretches a 1280-wide canvas. Use actual window
-	# dimensions for this overlay so portrait controls remain readable.
+	# Use logical units on desktop and a readable lower bound on smaller windows.
 	var stretch := get_viewport().get_stretch_transform().get_scale()
-	scale = Vector2.ONE / stretch
-	size = get_viewport_rect().size * stretch
+	var pixels := get_viewport_rect().size * stretch
+	var ui_scale := maxf(0.8, minf(pixels.x / 1280.0, pixels.y / 720.0))
+	scale = Vector2.ONE * ui_scale / stretch
+	size = pixels / ui_scale
 	_layout()
 
 func _apply_artwork() -> void:
@@ -213,6 +213,10 @@ func _style_button(button: Button) -> void:
 		style.border_color = visual_theme.ink_color * Color(1, 1, 1, 0.3 if state_name == "disabled" else 1.0)
 		style.set_border_width_all(0 if button == back else 1)
 		style.set_corner_radius_all(3)
+		style.content_margin_left = 10
+		style.content_margin_right = 10
+		style.content_margin_top = 5
+		style.content_margin_bottom = 5
 		button.add_theme_stylebox_override(state_name, style)
 
 func _place(control: Control, rect: Rect2) -> void:
@@ -224,7 +228,6 @@ func _layout() -> void:
 		return
 	var narrow := size.x < 760
 	var picking_colour := choosing_colour and review_record == null
-	var moves_popup := size.x < 1100 or size.y < 655
 	status.add_theme_font_size_override("font_size", 18 if narrow else 22)
 	if narrow:
 		var compact := size.y < 700
@@ -233,15 +236,14 @@ func _layout() -> void:
 		_place(portrait, Rect2(56, 6, header.size.x * 0.46, 28 if compact else 66))
 		_place($TopStrip/Memories, Rect2(header.size.x * 0.64, 8, header.size.x * 0.33, 26 if compact else 64))
 		_place(panel, Rect2(12, 36 if compact else 80, header.size.x - 24, 58 if compact else 62))
-		_place(dialogue_bubble, Rect2(82, 126 if compact else 176, size.x - 98, 40 if compact else 76))
-		var extent := maxf(80, minf(size.x - 48, size.y - (462 if compact else 592)))
+		_place(dialogue_bubble, Rect2(16, 118 if compact else 176, size.x - 32, 56 if compact else 76))
+		var extent := maxf(80, minf(size.x - 48, size.y - (348 if compact else 450)))
 		board_rect = Rect2(Vector2((size.x - extent) * 0.5, 222 if compact else 326), Vector2.ONE * extent)
 		_place($CharacterCaptures, Rect2(24, 178 if compact else 266, size.x - 48, 30 if compact else 44))
 		_place($PlayerCaptures, Rect2(24, board_rect.end.y + (22 if compact else 24), size.x - 48, 30 if compact else 44))
 		_place(details, Rect2(24, $PlayerCaptures.get_rect().end.y + 8, size.x - 48, 54))
 		details.add_theme_font_size_override("font_size", 12)
 		details.visible = details.get_rect().end.y <= size.y - 188
-		_place(inventory, Rect2(16, size.y - 180, size.x - 32, 108))
 		_place(back, Rect2(24, size.y - 62, 124, 44))
 	else:
 		_place(header, Rect2(32, 20, size.x - 64, 118))
@@ -252,9 +254,6 @@ func _layout() -> void:
 		_place($TopStrip/Memories, Rect2(header.size.x * 0.59 + 12, 8, header.size.x * 0.41 - 24, 102))
 		_place(dialogue_bubble, Rect2((size.x - minf(770, size.x - 320)) * 0.5, 150, minf(770, size.x - 320), 76))
 		var extent := maxf(80, minf(size.y - 284, size.x - 316))
-		var side_inventory := size.x - (size.x + extent) * 0.5 - 62 >= 300
-		if not side_inventory:
-			extent = maxf(80, minf(extent, size.y - 406))
 		board_rect = Rect2(Vector2((size.x - extent) * 0.5, 252), Vector2.ONE * extent)
 		var tray_width := minf(188, board_rect.position.x - 56)
 		_place($CharacterCaptures, Rect2(board_rect.position.x - tray_width - 28, board_rect.position.y + 28, tray_width, 100))
@@ -262,14 +261,10 @@ func _layout() -> void:
 		_place(details, Rect2(board_rect.end.x + 30, 278, maxf(120, size.x - board_rect.end.x - 62), 96))
 		details.show()
 		details.add_theme_font_size_override("font_size", 14)
-		if side_inventory:
-			_place(inventory, Rect2(size.x - 360, size.y - 130, 328, 108))
-		else:
-			_place(inventory, Rect2(maxf(220, (size.x - 400) * 0.5), size.y - 130, minf(400, size.x - 252), 108))
 		_place(back, Rect2(60, size.y - 80, 134, 50))
 	$TopStrip/Atmosphere.visible = not narrow and header.size.x >= 1200
 	continue_after_reveal.visible = picking_colour and human_color != 0
-	inventory.visible = not picking_colour
+	inventory.visible = inventory_open and not picking_colour
 	details.visible = details.visible and not picking_colour
 	dialogue_bubble.z_index = 3 if picking_colour else 0
 	if picking_colour:
@@ -285,27 +280,38 @@ func _layout() -> void:
 		_place(fist_choice, Rect2((size.x - hand_width) * 0.5, wrist_y, hand_width, maxf(1.0, hand_bottom - wrist_y)))
 		var bubble_width := minf(770.0, size.x - 32.0)
 		_place(dialogue_bubble, Rect2((size.x - bubble_width) * 0.5, wrist_y + (22.0 if narrow else 38.0), bubble_width, 52.0 if narrow else 76.0))
-	_place(status, Rect2(24, 18, dialogue_bubble.size.x - 48, dialogue_bubble.size.y - 26))
-	_place($Back/Arrow, Rect2(0, 5, 76, 36))
+	_place(status, Rect2(24, 6, dialogue_bubble.size.x - 48, dialogue_bubble.size.y - 12))
 	_place(board_frame, board_rect.grow(14))
 	_place($Promotion, Rect2(board_rect.position.x, board_rect.get_center().y - 24, board_rect.size.x, 48))
 	_place($RPS, Rect2(Vector2.ZERO, size))
 	_place($MovesShade, Rect2(Vector2.ZERO, size))
 	_place($PGN, Rect2(Vector2.ZERO, size))
 	_layout_pgn()
-	_place($MovesButton, Rect2(size.x - 164, size.y - 62, 140, 44))
+	var panel_x := board_rect.end.x + 30.0
+	var panel_width := size.x - panel_x - 24.0
+	var panel_top := details.get_rect().end.y + 12.0
+	var panel_height := size.y - panel_top - 84.0
+	var moves_popup := narrow or panel_width < maxf(280, $MovePanel.get_combined_minimum_size().x) or panel_height < 180
+	var button_width := minf(140, (size.x - 56) / 3.0)
+	_place(back, Rect2(16, size.y - 62, button_width, 44))
+	_place($Back/Arrow, Rect2(3, 5, maxf(12, back.size.x - 76), 34))
+	_place($InventoryButton, Rect2(size.x - button_width - 16, size.y - 62, button_width, 44))
+	_place($MovesButton, Rect2(size.x - button_width * 2 - 24, size.y - 62, button_width, 44))
+	$InventoryButton.visible = not picking_colour
 	$MovesButton.visible = moves_popup and not picking_colour
-	$MovePanel.visible = not picking_colour and (not moves_popup or moves_open)
+	$MovePanel.visible = not picking_colour and not inventory_open and (not moves_popup or moves_open)
 	$MovePanel/Contents/Close.visible = moves_popup
-	$MovesShade.visible = not picking_colour and moves_popup and moves_open
+	$MovesShade.visible = not picking_colour and moves_popup and (moves_open or inventory_open)
 	$MovePanel.z_index = 21 if moves_popup else 0
+	inventory.z_index = $MovePanel.z_index
+	var panel_rect := Rect2(panel_x, panel_top, panel_width, panel_height)
 	if moves_popup:
-		var popup_width := minf(460.0, size.x - 32.0)
-		var popup_height := minf(240.0, size.y * 0.45)
-		_place($MovePanel, Rect2((size.x - popup_width) * 0.5, size.y - popup_height - 16.0, popup_width, popup_height))
+		var extent := Vector2(minf(460, size.x - 32), minf(290, size.y - 32))
+		panel_rect = Rect2((size - extent) * 0.5, extent)
 	else:
-		var panel_x := board_rect.end.x + 30.0
-		_place($MovePanel, Rect2(panel_x, 388, size.x - panel_x - 24.0, maxf(130.0, inventory.position.y - 402)))
+		moves_open = false
+	_place($MovePanel, panel_rect)
+	_place(inventory, panel_rect)
 	_layout_rps()
 	queue_redraw()
 
@@ -318,6 +324,7 @@ func _layout_pgn() -> void:
 	_place($PGN/Dialog, Rect2((size - extent) * 0.5, extent))
 
 func restart(color: int) -> void:
+	inventory_open = false
 	session += 1
 	bot.cancel()
 	suspended = false
@@ -372,6 +379,7 @@ func leave_match() -> void:
 	leave_requested.emit()
 
 func suspend_match() -> void:
+	inventory_open = false
 	if suspended:
 		return
 	if thinking:
@@ -610,7 +618,7 @@ func _gui_input(event: InputEvent) -> void:
 			accept_event()
 
 func select_square(index: int) -> void:
-	if suspended or review_record != null or choosing_colour or thinking or not ended.is_empty() or game.turn != human_color or not promotion_moves.is_empty() or review_index >= 0 or rps_active or moves_open or $PGN.visible:
+	if suspended or review_record != null or choosing_colour or thinking or not ended.is_empty() or game.turn != human_color or not promotion_moves.is_empty() or review_index >= 0 or rps_active or (inventory_open and $MovesShade.visible) or moves_open or $PGN.visible:
 		return
 	var candidates := legal.filter(func(move): return move.from == selected and move.to == index)
 	if not candidates.is_empty():
@@ -726,9 +734,17 @@ func _refresh_move_selection(total: int) -> void:
 		list.select(current)
 		list.ensure_current_is_visible()
 
+func _toggle_inventory() -> void:
+	if _replay_blocked():
+		return
+	inventory_open = not inventory_open
+	moves_open = false
+	_layout()
+
 func _show_moves() -> void:
 	if _replay_blocked():
 		return
+	inventory_open = false
 	moves_open = true
 	_layout()
 	$MovePanel/Contents/List.ensure_current_is_visible()
@@ -779,6 +795,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		if $PGN.visible:
 			$PGN.hide()
+		elif inventory_open and not rps_active:
+			_toggle_inventory()
 		elif moves_open:
 			_close_moves()
 		elif rps_active:
