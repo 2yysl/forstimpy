@@ -37,8 +37,8 @@ func _resize_cursor() -> void:
 	if cursor_source == null:
 		return
 	var pixels := get_viewport_rect().size * get_viewport().get_stretch_transform().get_scale()
-	var ui_scale := maxf(0.8, minf(pixels.x / 1280.0, pixels.y / 720.0))
-	var width := clampi(roundi(64.0 * ui_scale), 1, 128)
+	var window_scale := minf(pixels.x / 1280.0, pixels.y / 720.0)
+	var width := clampi(roundi(128.0 * window_scale), 1, 128)
 	if cursor_texture and cursor_texture.get_width() == width:
 		return
 	var height := maxi(1, roundi(width * float(cursor_source.get_height()) / cursor_source.get_width()))
